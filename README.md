@@ -1,66 +1,73 @@
-# JayCee Trading & Services
+# MerQato One
 
-Online ordering web app for JayCee Trading & Services (Puerto Princesa, Palawan).
+MerQato One is a multi-tenant business platform for Palawan resorts, hotels, restaurants, cafés, tours and service businesses. The React site, guest destinations and owner dashboard are served from one Cloudflare Worker with static assets.
 
 ## Stack
 
 - React + TypeScript + Vite
-- Tailwind CSS + shadcn/ui
-- Supabase (database, storage, realtime)
-- Deployed on Vercel
+- Cloudflare Workers for the same-origin API and static site
+- Cloudflare D1 for users, sessions, businesses and workspace data
+- Cloudflare R2 binding for future file uploads
+- Secure cookie sessions and hashed invitation tokens
 
 ## Local development
 
 ```sh
 npm install
+npm run dev:worker
+```
+
+In another terminal:
+
+```sh
 npm run dev
 ```
 
-Environment variables are read from `.env` (or from the Vercel project settings in
-production):
+The Vite server listens on port 8080 and proxies `/api` to the Worker on port 8787. The Worker uses local D1 and R2 simulations during development.
 
+Apply the local schema once:
+
+```sh
+npm run db:migrate
 ```
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=<anon key>
+
+## Production
+
+1. Create a D1 database named `merqato-one` and an R2 bucket named `merqato-one-files`.
+2. Replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.toml` with the D1 database ID.
+3. Build the static site and apply the schema to the remote database:
+
+```sh
+npm run build
+npx wrangler d1 migrations apply merqato-one --remote
 ```
 
-## Database
+4. Deploy the Worker and static assets:
 
-Schema, RLS policies, functions and storage buckets live in
-`supabase/migrations/`. Apply them with the Supabase SQL editor or the Supabase CLI.
+```sh
+npx wrangler deploy
+```
+
+5. Add the production hostnames to the Cloudflare project and configure `go.merqato.digital` for guest destinations. Private administration can additionally be protected with Cloudflare Access.
+
+Set `MASTER_ADMIN_EMAILS` as a comma-separated list of administrator email addresses in the Worker environment, or seed the `master_admins` table directly. Keep secrets in Cloudflare environment secrets, never in the browser or Git repository.
 
 ## Routes
 
-| Path | Description |
-| --- | --- |
-| `/` | Marketing home page |
-| `/order` | Product catalogue and cart |
-| `/checkout` | Order form and payment selection |
-| `/track` | Order tracking |
-| `/invoice/:orderId` | Printable invoice |
-| `/admin` | Staff portal (passkey protected) |
+- `/` — platform marketing site
+- `/onboarding` — template-based business creation
+- `/dashboard` — owner and staff workspace
+- `/master-admin` — platform administration
+- `/g/{slug}` — guest destination on the main host
+- `go.merqato.digital/{slug}` — permanent guest destination
 
-## SEO & Leads
+## Verification
 
-Jaycee staff use Supabase email and password sign-in at `/admin`. Before
-rollout, set the server-managed Auth app metadata `jaycee_admin` to the
-boolean `true` on the approved staff accounts and apply the two November 20
-migrations to the verified Jaycee Supabase project. Stage the migration and app
-release together and confirm both public contact forms and staff access.
+```sh
+npm run typecheck
+npm test
+npm run build
+npx wrangler deploy --dry-run
+```
 
-The Vercel function at `/api/seo` validates the staff session with Supabase and
-uses one configured OpenSEO project. Set these server environment variables
-on the existing production project:
-
-| Variable | Value |
-| --- | --- |
-| `OPENSEO_URL` | HTTPS origin of the OpenSEO instance |
-| `OPENSEO_API_KEY` | OpenSEO Settings API key for the organization containing Jaycee |
-| `OPENSEO_PROJECT_ID` | Jaycee project ID in that OpenSEO organization |
-
-The function also uses the existing `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_PUBLISHABLE_KEY`. Configure DataForSEO in OpenSEO for keyword
-and competitor reports. Keyword data and competitor results use the
-Philippines market. Rank tracker results use the location configured in each
-OpenSEO tracker. The website audit checks the existing public robots and
-sitemap URLs and works independently of OpenSEO.
+The API uses server-side membership checks for every owner mutation. Public guest endpoints are limited to published businesses and never expose owner-only tables.
