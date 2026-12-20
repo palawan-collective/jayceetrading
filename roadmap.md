@@ -1,6 +1,8 @@
-- [ ] Replace the current storefront direction with the supplied editorial retail layout adapted to JayCee
-- [ ] Keep /order as a complete, logical product catalogue with in-place category filtering
-- [ ] Remove mock imagery while preserving admin-uploadable image placeholders
-- [ ] Add an admin website editor for fonts, all homepage copy, section images, header/footer, and social links
-- [ ] Modernize high-impact admin data lists with desktop alignment and mobile stacking
-- [ ] Verify public and admin experiences on desktop and mobile
+# MerQato One roadmap
+
+- [x] Multi-business owner workspaces and template onboarding
+- [x] Guest destinations, menus, orders, bookings, payments and QR/NFC displays
+- [ ] Cloudflare Worker API and D1 database migration
+- [ ] Production deployment and domain routing
+- [ ] Live tenant-isolation and invitation testing
+- [ ] Billing, plans and custom-domain support
